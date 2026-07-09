@@ -19,8 +19,8 @@ This packages the setup I use every day, without hard-coded usernames or machine
 The installer asks you to choose a hotkey. `F5` is suggested, but `SUPER+V`, `CTRL+ALT+SPACE`, and similar combinations work too.
 
 ```bash
-git clone https://github.com/Gabriel-Kahen/f5-voice-to-text.git
-cd f5-voice-to-text
+git clone https://github.com/Gabriel-Kahen/gabe-voice-to-text-setup.git
+cd gabe-voice-to-text-setup
 ./install.sh
 ```
 
