@@ -350,7 +350,9 @@ EOF
   local source_line="source = $bind_file"
   touch "$main_config"
   grep -Fqx "$source_line" "$main_config" || printf '\n%s\n' "$source_line" >>"$main_config"
-  command -v hyprctl >/dev/null && hyprctl reload >/dev/null 2>&1 || true
+  if command -v hyprctl >/dev/null; then
+    hyprctl reload >/dev/null 2>&1 || true
+  fi
 }
 
 install_sway_hotkey() {
@@ -399,7 +401,9 @@ EOF
   local include_line="include $bind_file"
   touch "$main_config"
   grep -Fqx "$include_line" "$main_config" || printf '\n%s\n' "$include_line" >>"$main_config"
-  command -v swaymsg >/dev/null && swaymsg reload >/dev/null 2>&1 || true
+  if command -v swaymsg >/dev/null; then
+    swaymsg reload >/dev/null 2>&1 || true
+  fi
 }
 
 gnome_binding() {

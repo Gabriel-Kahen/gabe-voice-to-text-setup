@@ -45,11 +45,15 @@ hypr_source="source = $PROJECT_CONFIG_HOME/hyprland.conf"
 sway_include="include $PROJECT_CONFIG_HOME/sway.conf"
 if [[ -f "$CONFIG_HOME/hypr/hyprland.conf" ]]; then
   sed -i "\|^${hypr_source//|/\\|}$|d" "$CONFIG_HOME/hypr/hyprland.conf"
-  command -v hyprctl >/dev/null && hyprctl reload >/dev/null 2>&1 || true
+  if command -v hyprctl >/dev/null; then
+    hyprctl reload >/dev/null 2>&1 || true
+  fi
 fi
 if [[ -f "$CONFIG_HOME/sway/config" ]]; then
   sed -i "\|^${sway_include//|/\\|}$|d" "$CONFIG_HOME/sway/config"
-  command -v swaymsg >/dev/null && swaymsg reload >/dev/null 2>&1 || true
+  if command -v swaymsg >/dev/null; then
+    swaymsg reload >/dev/null 2>&1 || true
+  fi
 fi
 
 if command -v gsettings >/dev/null 2>&1; then

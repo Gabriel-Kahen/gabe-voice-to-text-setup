@@ -61,7 +61,9 @@ case "$*" in
 esac
 exit 0
 SH
+  printf '#!/bin/sh\nexit 0\n' >"$fake_bin/wtype"
   chmod 755 "$fake_bin/systemctl"
+  chmod 755 "$fake_bin/wtype"
   printf 'original config\n' >"$config/hyprvoice/config.toml"
   printf 'original service\n' >"$config/systemd/user/hyprvoice.service"
   printf 'original controller\n' >"$home/.local/bin/f5-voice-to-text"
