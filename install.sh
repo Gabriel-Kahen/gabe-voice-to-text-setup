@@ -29,10 +29,10 @@ DESKTOP_OVERRIDE=""
 
 usage() {
   cat <<'EOF'
-Install the local, private F5-style voice-to-text setup.
+Install the local, private voice-to-text setup.
 
 Usage: ./install.sh [options]
-  --hotkey KEY       Set shortcut without prompting (example: F5 or SUPER+V)
+  --hotkey KEY       Set shortcut without prompting (example: SUPER+V)
   --desktop NAME     Override detection: hyprland, sway, gnome, or manual
   --dry-run          Show the plan without changing anything
   --skip-deps        Do not install operating-system packages
@@ -117,15 +117,18 @@ normalize_hotkey() {
 prompt_hotkey() {
   local answer normalized
   if [[ -n "$HOTKEY" ]]; then
-    normalized=$(normalize_hotkey "$HOTKEY") || die "Invalid hotkey '$HOTKEY'. Try F5 or SUPER+V."
+    normalized=$(normalize_hotkey "$HOTKEY") || die "Invalid hotkey '$HOTKEY'. Try SUPER+V or CTRL+ALT+SPACE."
     HOTKEY=$normalized
     return
   fi
   ((NON_INTERACTIVE == 0)) || die "--non-interactive requires --hotkey."
   while true; do
-    printf '\nChoose the voice-to-text shortcut [F5]: ' >/dev/tty
-    IFS= read -r answer </dev/tty || die "Could not read a hotkey. Use --hotkey F5."
-    answer=${answer:-F5}
+    printf '\nChoose the voice-to-text shortcut: ' >/dev/tty
+    IFS= read -r answer </dev/tty || die "Could not read a hotkey. Use --hotkey SUPER+V."
+    if [[ -z "${answer// /}" ]]; then
+      warn "Enter the shortcut you want to use."
+      continue
+    fi
     if normalized=$(normalize_hotkey "$answer"); then
       printf 'Use %s? [Y/n] ' "$normalized" >/dev/tty
       IFS= read -r answer </dev/tty || true
@@ -134,7 +137,7 @@ prompt_hotkey() {
         return
       fi
     else
-      warn "Use a key such as F5, SUPER+V, or CTRL+ALT+SPACE."
+      warn "Use a key such as SUPER+V or CTRL+ALT+SPACE."
     fi
   done
 }

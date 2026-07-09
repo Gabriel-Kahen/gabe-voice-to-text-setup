@@ -1,4 +1,4 @@
-# F5 Voice to Text for Linux
+# Voice to Text for Linux
 
 Hold a shortcut, speak, and release. Your words are transcribed locally and pasted into the focused app while a blue pulse shows that recording is active.
 
@@ -14,7 +14,7 @@ cd gabe-voice-to-text-setup
 ./install.sh
 ```
 
-The installer prompts for a shortcut; `F5` is the default. It supports Arch-based distributions, Debian/Ubuntu, Fedora, and openSUSE on systemd-based Wayland sessions. The first install downloads about 155 MB and builds whisper.cpp.
+The installer prompts you to choose a shortcut. I use `F5`. It supports Arch-based distributions, Debian/Ubuntu, Fedora, and openSUSE on systemd-based Wayland sessions. The first install downloads about 155 MB and builds whisper.cpp.
 
 On another GNU/Linux distribution, install the dependencies yourself and run `./install.sh --skip-deps`.
 
