@@ -1,0 +1,146 @@
+#!/bin/sh
+set -eu
+
+action="${1:-}"
+runtime_dir="${XDG_RUNTIME_DIR:-/tmp}/f5-voice-to-text"
+pidfile="$runtime_dir/overlay.pid"
+stampfile="$runtime_dir/start-ms"
+session_marker="$runtime_dir/session-environment-synced"
+data_dir="$HOME/.local/share/f5-voice-to-text"
+hyprvoice="${HYPRVOICE_BIN:-$HOME/.local/share/f5-voice-to-text/bin/hyprvoice}"
+stop_grace="${F5_VTT_STOP_GRACE:-0.35}"
+min_record_ms="${F5_VTT_MIN_RECORD_MS:-650}"
+
+mkdir -p "$runtime_dir"
+chmod 700 "$runtime_dir"
+
+now_ms() {
+  date +%s%3N
+}
+
+is_overlay_running() {
+  [ -s "$pidfile" ] && kill -0 "$(cat "$pidfile")" 2>/dev/null
+}
+
+show_overlay() {
+  if is_overlay_running; then
+    return
+  fi
+  rm -f "$pidfile"
+  if command -v qs >/dev/null 2>&1 && [ -f "$data_dir/overlay/shell.qml" ]; then
+    qs --path "$data_dir/overlay" --allow-duplicate >"$runtime_dir/overlay.log" 2>&1 &
+  else
+    "$data_dir/bin/f5-vtt-overlay" >"$runtime_dir/overlay.log" 2>&1 &
+  fi
+  echo "$!" >"$pidfile"
+}
+
+hide_overlay() {
+  if [ -s "$pidfile" ]; then
+    pid=$(cat "$pidfile")
+    kill "$pid" 2>/dev/null || true
+    rm -f "$pidfile"
+  fi
+}
+
+status() {
+  "$hyprvoice" status
+}
+
+status_text() {
+  status 2>/dev/null || true
+}
+
+report_error() {
+  message=$1
+  printf '%s\n' "$message" >&2
+  command -v notify-send >/dev/null 2>&1 && notify-send -u critical "Voice to text" "$message" >/dev/null 2>&1 || true
+}
+
+sync_session_environment() {
+  session_signature="${WAYLAND_DISPLAY:-}|${DISPLAY:-}|${XDG_SESSION_ID:-}|${XDG_SESSION_TYPE:-}|${XDG_CURRENT_DESKTOP:-}|${HYPRLAND_INSTANCE_SIGNATURE:-}|${SWAYSOCK:-}"
+  if [ -f "$session_marker" ] && [ "$(cat "$session_marker")" = "$session_signature" ]; then
+    case "$(status_text)" in
+      *"status="*) return 0 ;;
+    esac
+  fi
+  if command -v systemctl >/dev/null 2>&1; then
+    systemctl --user import-environment WAYLAND_DISPLAY DISPLAY XDG_RUNTIME_DIR XDG_SESSION_TYPE XDG_CURRENT_DESKTOP DBUS_SESSION_BUS_ADDRESS 2>/dev/null || true
+    systemctl --user restart hyprvoice.service >/dev/null 2>&1 || true
+  fi
+
+  attempts=0
+  while [ "$attempts" -lt 30 ]; do
+    case "$(status_text)" in
+      *"status="*)
+        printf '%s\n' "$session_signature" >"$session_marker"
+        chmod 600 "$session_marker"
+        return 0
+        ;;
+    esac
+    attempts=$((attempts + 1))
+    sleep 0.1
+  done
+  report_error 'Hyprvoice did not become ready. Check the user service status.'
+  return 1
+}
+
+start_recording() {
+  sync_session_environment || exit 1
+  case "$(status_text)" in
+    *"status=idle"*|"") ;;
+    *) exit 0 ;;
+  esac
+  show_overlay
+  now_ms >"$stampfile"
+  if ! "$hyprvoice" toggle; then
+    rm -f "$stampfile"
+    hide_overlay
+    report_error 'Hyprvoice could not start recording.'
+    exit 1
+  fi
+}
+
+stop_recording() {
+  sleep "$stop_grace"
+  started_at=$(cat "$stampfile" 2>/dev/null || echo 0)
+  elapsed_ms=$(( $(now_ms) - started_at ))
+  rm -f "$stampfile"
+
+  if [ "$started_at" -gt 0 ] && [ "$elapsed_ms" -lt "$min_record_ms" ]; then
+    "$hyprvoice" cancel >/dev/null 2>&1 || true
+    hide_overlay
+    return
+  fi
+
+  case "$(status_text)" in
+    *"status=idle"*) hide_overlay; return ;;
+  esac
+  if ! "$hyprvoice" toggle; then
+    hide_overlay
+    report_error 'Hyprvoice could not finish the recording.'
+    return 1
+  fi
+  hide_overlay
+}
+
+case "$action" in
+  start) start_recording ;;
+  stop) stop_recording ;;
+  toggle)
+    case "$(status_text)" in
+      *"status=idle"*|"") start_recording ;;
+      *) stop_recording ;;
+    esac
+    ;;
+  cancel)
+    "$hyprvoice" cancel >/dev/null 2>&1 || true
+    rm -f "$stampfile"
+    hide_overlay
+    ;;
+  status) status ;;
+  *)
+    printf 'usage: f5-voice-to-text start|stop|toggle|cancel|status\n' >&2
+    exit 2
+    ;;
+esac

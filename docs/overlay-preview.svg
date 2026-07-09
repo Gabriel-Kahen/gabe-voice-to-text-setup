@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="240" viewBox="0 0 640 240" role="img" aria-labelledby="title desc">
+  <title id="title">Voice recording indicator</title>
+  <desc id="desc">A small animated blue pulse centered near the top of a dark desktop.</desc>
+  <rect width="640" height="240" rx="18" fill="#111318"/>
+  <circle cx="320" cy="92" r="19" fill="#57b8ff" opacity=".18">
+    <animate attributeName="r" values="15.6;27;15.6" dur="1.03s" repeatCount="indefinite"/>
+    <animate attributeName="opacity" values=".22;0;.22" dur="1.03s" repeatCount="indefinite"/>
+  </circle>
+  <circle cx="320" cy="92" r="12" fill="#57b8ff" opacity=".2">
+    <animate attributeName="r" values="11;13;11" dur="1.04s" repeatCount="indefinite"/>
+  </circle>
+  <circle cx="320" cy="92" r="6.5" fill="#7bc7ff" stroke="#d7efff" stroke-width="1">
+    <animate attributeName="opacity" values=".95;.68;.95" dur="1.04s" repeatCount="indefinite"/>
+  </circle>
+  <text x="320" y="176" text-anchor="middle" fill="#e7edf5" font-family="system-ui, sans-serif" font-size="20">Hold your shortcut and speak</text>
+  <text x="320" y="204" text-anchor="middle" fill="#8f9baa" font-family="system-ui, sans-serif" font-size="14">Release to transcribe and paste</text>
+</svg>

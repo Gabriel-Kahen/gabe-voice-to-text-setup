@@ -1,0 +1,27 @@
+[transcription]
+provider = "whisper-cpp"
+model = "base.en"
+language = "en"
+threads = 0
+
+[llm]
+enabled = false
+
+[recording]
+sample_rate = 16000
+channels = 1
+format = "s16"
+buffer_size = 8192
+device = ""
+channel_buffer_size = 30
+timeout = "5m"
+
+[injection]
+backends = ["wtype", "clipboard"]
+ydotool_timeout = "5s"
+wtype_timeout = "15s"
+clipboard_timeout = "3s"
+
+[notifications]
+enabled = false
+type = "none"

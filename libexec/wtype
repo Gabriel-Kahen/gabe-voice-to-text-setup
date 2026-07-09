@@ -1,0 +1,61 @@
+#!/bin/sh
+# Hyprvoice invokes this compatibility wrapper as "wtype". It pastes the whole
+# transcript at once so punctuation and Unicode survive, then restores the
+# user's previous clipboard contents.
+set -eu
+
+self_dir=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)
+real_wtype="$self_dir/wtype.real"
+restore_delay="${WTYPE_RESTORE_DELAY:-0.8}"
+
+if [ "${1:-}" = "--" ]; then
+  shift
+fi
+
+if [ "$#" -eq 1 ] && [ "$1" = "-" ]; then
+  text=$(cat)
+elif [ "$#" -gt 0 ]; then
+  text=$*
+else
+  exit 0
+fi
+
+old_clip=$(mktemp "${XDG_RUNTIME_DIR:-/tmp}/f5-vtt-old-clipboard.XXXXXX")
+new_clip=$(mktemp "${XDG_RUNTIME_DIR:-/tmp}/f5-vtt-new-clipboard.XXXXXX")
+current_clip=$(mktemp "${XDG_RUNTIME_DIR:-/tmp}/f5-vtt-current-clipboard.XXXXXX")
+trap 'rm -f "$old_clip" "$new_clip" "$current_clip"' EXIT HUP INT TERM
+
+old_mime=""
+types=$(wl-paste --list-types 2>/dev/null || true)
+for preferred in 'text/plain;charset=utf-8' 'text/plain' 'image/png' 'text/uri-list'; do
+  if printf '%s\n' "$types" | grep -Fqx "$preferred"; then
+    old_mime=$preferred
+    break
+  fi
+done
+[ -n "$old_mime" ] || old_mime=$(printf '%s\n' "$types" | sed -n '1p')
+had_clip=0
+if [ -n "$old_mime" ] && wl-paste --type "$old_mime" >"$old_clip" 2>/dev/null; then
+  had_clip=1
+fi
+
+printf '%s' "$text" >"$new_clip"
+wl-copy --type text/plain <"$new_clip"
+sleep 0.05
+"$real_wtype" -M ctrl v -m ctrl
+
+(
+  sleep "$restore_delay"
+  # Do not overwrite something the user copied while dictation was pasting.
+  if ! wl-paste --type text/plain >"$current_clip" 2>/dev/null || ! cmp -s "$new_clip" "$current_clip"; then
+    rm -f "$old_clip" "$new_clip" "$current_clip"
+    exit 0
+  fi
+  if [ "$had_clip" -eq 1 ]; then
+    wl-copy --type "$old_mime" <"$old_clip"
+  else
+    wl-copy --clear
+  fi
+  rm -f "$old_clip" "$new_clip" "$current_clip"
+) >/dev/null 2>&1 &
+trap - EXIT HUP INT TERM

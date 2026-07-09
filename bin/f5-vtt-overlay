@@ -1,0 +1,70 @@
+#!/usr/bin/env python3
+"""Small X11/XWayland fallback for the Quickshell recording pulse."""
+
+import math
+import os
+import signal
+import sys
+import time
+
+try:
+    import tkinter as tk
+except ImportError:
+    sys.exit("python tkinter is required for the fallback overlay")
+
+SIZE = 54
+BACKGROUND = "#010203"
+root = tk.Tk(className="f5-voice-to-text")
+root.overrideredirect(True)
+root.attributes("-topmost", True)
+try:
+    root.attributes("-type", "splash")
+    root.wm_attributes("-transparentcolor", BACKGROUND)
+except tk.TclError:
+    pass
+
+root.configure(bg=BACKGROUND)
+screen_width = root.winfo_screenwidth()
+top_margin = int(os.environ.get("F5_VTT_OVERLAY_TOP", "68"))
+root.geometry(f"{SIZE}x{SIZE}+{max(0, (screen_width - SIZE) // 2)}+{top_margin}")
+canvas = tk.Canvas(root, width=SIZE, height=SIZE, bg=BACKGROUND, highlightthickness=0)
+canvas.pack()
+
+started = time.monotonic()
+
+
+def circle(radius, fill, outline="", width=0, stipple=""):
+    center = SIZE / 2
+    return canvas.create_oval(
+        center - radius,
+        center - radius,
+        center + radius,
+        center + radius,
+        fill=fill,
+        outline=outline,
+        width=width,
+        stipple=stipple,
+    )
+
+
+def animate():
+    canvas.delete("all")
+    elapsed = time.monotonic() - started
+    outer_phase = (elapsed % 1.03) / 0.95
+    if outer_phase <= 1:
+        eased = 1 - (1 - outer_phase) ** 3
+        circle(19 * (0.82 + 0.60 * eased), "#57b8ff", stipple="gray12")
+    breath = (math.sin((elapsed / 1.04) * math.tau - math.pi / 2) + 1) / 2
+    circle(12 * (0.92 + 0.16 * breath), "#57b8ff", stipple="gray25")
+    circle(6.5, "#7bc7ff", "#d7efff", 1)
+    root.after(32, animate)
+
+
+def quit_overlay(*_args):
+    root.destroy()
+
+
+signal.signal(signal.SIGTERM, quit_overlay)
+signal.signal(signal.SIGINT, quit_overlay)
+animate()
+root.mainloop()

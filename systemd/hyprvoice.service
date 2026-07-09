@@ -1,0 +1,23 @@
+[Unit]
+Description=Private local voice-to-text daemon
+Documentation=https://github.com/LeonardoTrapani/hyprvoice
+After=graphical-session.target pipewire.service
+Wants=pipewire.service
+PartOf=graphical-session.target
+
+[Service]
+Type=simple
+Environment=PATH=%h/.local/share/f5-voice-to-text/libexec:%h/.local/share/f5-voice-to-text/bin:%h/.local/bin:/usr/local/bin:/usr/bin:/bin
+# Retry cleanly until the desktop has imported its Wayland environment into
+# the user service manager. Each restart receives a fresh environment snapshot.
+ExecStartPre=/bin/sh -c 'test -n "$WAYLAND_DISPLAY"'
+ExecStart=%h/.local/share/f5-voice-to-text/bin/hyprvoice serve
+Restart=on-failure
+RestartSec=3
+UMask=0077
+# Hyprvoice logs completed dictation text. Keep private speech out of the journal.
+StandardOutput=null
+StandardError=null
+
+[Install]
+WantedBy=default.target
